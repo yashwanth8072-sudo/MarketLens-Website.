@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: marketlens-postgres
+    environment:
+      POSTGRES_USER: marketlens
+      POSTGRES_PASSWORD: marketlens_dev_password
+      POSTGRES_DB: marketlens
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

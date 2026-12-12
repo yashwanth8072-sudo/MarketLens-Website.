@@ -1,0 +1,99 @@
+// Production PostgreSQL schema for Render / managed PostgreSQL deployments.
+// Copy over schema.prisma or pass --schema=prisma/schema.postgresql.prisma with DATABASE_URL set to PostgreSQL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Industry {
+  id            Int           @id @default(autoincrement())
+  name          String        @unique
+  description   String?
+  competitors   Competitor[]
+  researchNotes ResearchNote[]
+  opportunities Opportunity[]
+  createdAt     DateTime      @default(now())
+}
+
+model ServiceCategory {
+  id            Int           @id @default(autoincrement())
+  name          String        @unique
+  description   String?
+  competitors   Competitor[]
+  researchNotes ResearchNote[]
+  createdAt     DateTime      @default(now())
+}
+
+model TechnologyTrend {
+  id            Int           @id @default(autoincrement())
+  name          String        @unique
+  description   String?
+  competitors   Competitor[]
+  researchNotes ResearchNote[]
+  opportunities Opportunity[]
+  createdAt     DateTime      @default(now())
+}
+
+model Competitor {
+  id                       Int               @id @default(autoincrement())
+  name                     String
+  website                  String
+  location                 String
+  description              String
+  industryId               Int
+  industry                 Industry          @relation(fields: [industryId], references: [id])
+  extractedTitle           String?
+  extractedMetaDescription String?
+  extractedAt              DateTime?
+  isSample                 Boolean           @default(false)
+  services                 ServiceCategory[]
+  technologies             TechnologyTrend[]
+  researchNotes            ResearchNote[]
+  opportunities            Opportunity[]
+  createdAt                DateTime          @default(now())
+  updatedAt                DateTime          @updatedAt
+}
+
+model ResearchNote {
+  id                Int              @id @default(autoincrement())
+  title             String
+  observations      String
+  sourceUrl         String?
+  researchDate      DateTime         @default(now())
+  competitorId      Int?
+  competitor        Competitor?      @relation(fields: [competitorId], references: [id], onDelete: SetNull)
+  industryId        Int?
+  industry          Industry?        @relation(fields: [industryId], references: [id], onDelete: SetNull)
+  serviceCategoryId Int?
+  serviceCategory   ServiceCategory? @relation(fields: [serviceCategoryId], references: [id], onDelete: SetNull)
+  technologyTrendId Int?
+  technologyTrend   TechnologyTrend? @relation(fields: [technologyTrendId], references: [id], onDelete: SetNull)
+  isSample          Boolean          @default(false)
+  opportunities     Opportunity[]
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+}
+
+model Opportunity {
+  id                Int              @id @default(autoincrement())
+  title             String
+  marketGap         String
+  potentialService  String
+  supportingSummary String?
+  priority          String           @default("MEDIUM")
+  status            String           @default("IDENTIFIED")
+  industryId        Int?
+  industry          Industry?        @relation(fields: [industryId], references: [id], onDelete: SetNull)
+  technologyTrendId Int?
+  technologyTrend   TechnologyTrend? @relation(fields: [technologyTrendId], references: [id], onDelete: SetNull)
+  competitors       Competitor[]
+  researchNotes     ResearchNote[]
+  isSample          Boolean          @default(false)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+}

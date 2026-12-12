@@ -1,0 +1,16 @@
+{
+  "name": "marketlens",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MarketLens — Competitor & Market Research Intelligence Platform for BASIXERA TECH",
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c blue,green \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "start": "npm --prefix server run start",
+    "db:push": "npm --prefix server run db:push",
+    "db:seed": "npm --prefix server run db:seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
