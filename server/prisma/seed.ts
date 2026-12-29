@@ -1,6 +1,29 @@
 import { PrismaClient } from "@prisma/client";
 
-const prisma = new PrismaClient();
+const rawDbUrl = process.env.DATABASE_URL_POOLED ?? process.env.DATABASE_URL;
+const prisma = new PrismaClient(
+  rawDbUrl
+    ? {
+        datasources: {
+          db: {
+            url: (() => {
+              const u = new URL(rawDbUrl);
+              if (u.hostname.includes("pooled.") && !u.searchParams.has("pgbouncer")) {
+                u.searchParams.set("pgbouncer", "true");
+              }
+              if (!u.searchParams.has("connect_timeout")) {
+                u.searchParams.set("connect_timeout", "30");
+              }
+              if (!u.searchParams.has("connection_limit")) {
+                u.searchParams.set("connection_limit", "1");
+              }
+              return u.toString();
+            })(),
+          },
+        },
+      }
+    : undefined
+);
 
 async function main() {
   const existingCompetitors = await prisma.competitor.count();
@@ -9,123 +32,119 @@ async function main() {
     return;
   }
 
-  // 1. Industries
-  const industries = await Promise.all([
-    prisma.industry.create({
-      data: {
-        name: "FinTech & Digital Banking",
-        description: "Payment gateways, wealth platforms, and regulated financial web systems.",
-      },
-    }),
-    prisma.industry.create({
-      data: {
-        name: "Healthcare & MedTech",
-        description: "Patient portals, clinic scheduling, and HIPAA-conscious health workflows.",
-      },
-    }),
-    prisma.industry.create({
-      data: {
-        name: "B2B SaaS & Enterprise",
-        description: "Cloud productivity tools, analytics dashboards, and workflow automation.",
-      },
-    }),
-    prisma.industry.create({
-      data: {
-        name: "E-Commerce & Retail",
-        description: "Headless storefronts, omnichannel checkout, and product personalization.",
-      },
-    }),
-    prisma.industry.create({
-      data: {
-        name: "EdTech & Workforce Learning",
-        description: "LMS platforms, interactive upskilling portals, and AI tutoring tools.",
-      },
-    }),
-  ]);
+  // 1. Industries (sequential to respect low serverless connection caps)
+  const industrySeeds = [
+    {
+      name: "FinTech & Digital Banking",
+      description: "Payment gateways, wealth platforms, and regulated financial web systems.",
+    },
+    {
+      name: "Healthcare & MedTech",
+      description: "Patient portals, clinic scheduling, and HIPAA-conscious health workflows.",
+    },
+    {
+      name: "B2B SaaS & Enterprise",
+      description: "Cloud productivity tools, analytics dashboards, and workflow automation.",
+    },
+    {
+      name: "E-Commerce & Retail",
+      description: "Headless storefronts, omnichannel checkout, and product personalization.",
+    },
+    {
+      name: "EdTech & Workforce Learning",
+      description: "LMS platforms, interactive upskilling portals, and AI tutoring tools.",
+    },
+  ];
+  const industries = [];
+  for (const data of industrySeeds) {
+    industries.push(
+      await prisma.industry.upsert({
+        where: { name: data.name },
+        update: {},
+        create: data,
+      })
+    );
+  }
 
   const byIndustry = Object.fromEntries(industries.map((i) => [i.name, i]));
 
   // 2. Service Categories
-  const services = await Promise.all([
-    prisma.serviceCategory.create({
-      data: {
-        name: "Website Development",
-        description: "Marketing sites, headless CMS builds, and high-conversion web platforms.",
-      },
-    }),
-    prisma.serviceCategory.create({
-      data: {
-        name: "UI/UX Design",
-        description: "Design systems, user research, wireframing, and interactive prototyping.",
-      },
-    }),
-    prisma.serviceCategory.create({
-      data: {
-        name: "Custom Software Development",
-        description: "Full-stack web applications, APIs, and scalable enterprise platforms.",
-      },
-    }),
-    prisma.serviceCategory.create({
-      data: {
-        name: "AI-Powered Solutions",
-        description: "LLM integrations, RAG knowledge assistants, and intelligent automation.",
-      },
-    }),
-    prisma.serviceCategory.create({
-      data: {
-        name: "Mobile App Development",
-        description: "Cross-platform iOS and Android client applications.",
-      },
-    }),
-    prisma.serviceCategory.create({
-      data: {
-        name: "Cloud & DevOps Consulting",
-        description: "CI/CD pipelines, container orchestration, and cloud architecture.",
-      },
-    }),
-  ]);
+  const serviceSeeds = [
+    {
+      name: "Website Development",
+      description: "Marketing sites, headless CMS builds, and high-conversion web platforms.",
+    },
+    {
+      name: "UI/UX Design",
+      description: "Design systems, user research, wireframing, and interactive prototyping.",
+    },
+    {
+      name: "Custom Software Development",
+      description: "Full-stack web applications, APIs, and scalable enterprise platforms.",
+    },
+    {
+      name: "AI-Powered Solutions",
+      description: "LLM integrations, RAG knowledge assistants, and intelligent automation.",
+    },
+    {
+      name: "Mobile App Development",
+      description: "Cross-platform iOS and Android client applications.",
+    },
+    {
+      name: "Cloud & DevOps Consulting",
+      description: "CI/CD pipelines, container orchestration, and cloud architecture.",
+    },
+  ];
+  const services = [];
+  for (const data of serviceSeeds) {
+    services.push(
+      await prisma.serviceCategory.upsert({
+        where: { name: data.name },
+        update: {},
+        create: data,
+      })
+    );
+  }
 
   const byService = Object.fromEntries(services.map((s) => [s.name, s]));
 
   // 3. Technology Trends
-  const trends = await Promise.all([
-    prisma.technologyTrend.create({
-      data: {
-        name: "React & Next.js",
-        description: "Modern SSR/hybrid React web architectures and TypeScript ecosystems.",
-      },
-    }),
-    prisma.technologyTrend.create({
-      data: {
-        name: "Generative AI / RAG",
-        description: "Retrieval-augmented generation, enterprise copilots, and semantic search.",
-      },
-    }),
-    prisma.technologyTrend.create({
-      data: {
-        name: "Design Systems & Figma Tokens",
-        description: "Tokenized component libraries bridging design and engineering.",
-      },
-    }),
-    prisma.technologyTrend.create({
-      data: {
-        name: "Node.js & PostgreSQL",
-        description: "Typed backend services with relational data modeling.",
-      },
-    }),
-    prisma.technologyTrend.create({
-      data: {
-        name: "Python & FastAPI / ML",
-        description: "Data pipelines, scraping/extraction workers, and inference APIs.",
-      },
-    }),
-    prisma.technologyTrend.create({
-      data: {
-        name: "Headless Commerce",
-        description: "Composable storefronts backed by API-first commerce engines.",
-      },
-    }),
-  ]);
+  const trendSeeds = [
+    {
+      name: "React & Next.js",
+      description: "Modern SSR/hybrid React web architectures and TypeScript ecosystems.",
+    },
+    {
+      name: "Generative AI / RAG",
+      description: "Retrieval-augmented generation, enterprise copilots, and semantic search.",
+    },
+    {
+      name: "Design Systems & Figma Tokens",
+      description: "Tokenized component libraries bridging design and engineering.",
+    },
+    {
+      name: "Node.js & PostgreSQL",
+      description: "Typed backend services with relational data modeling.",
+    },
+    {
+      name: "Python & FastAPI / ML",
+      description: "Data pipelines, scraping/extraction workers, and inference APIs.",
+    },
+    {
+      name: "Headless Commerce",
+      description: "Composable storefronts backed by API-first commerce engines.",
+    },
+  ];
+  const trends = [];
+  for (const data of trendSeeds) {
+    trends.push(
+      await prisma.technologyTrend.upsert({
+        where: { name: data.name },
+        update: {},
+        create: data,
+      })
+    );
+  }
 
   const byTrend = Object.fromEntries(trends.map((t) => [t.name, t]));
 
