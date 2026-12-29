@@ -36,9 +36,9 @@ router.get("/", async (req, res, next) => {
         ...(search
           ? {
               OR: [
-                { title: { contains: search } },
-                { marketGap: { contains: search } },
-                { potentialService: { contains: search } },
+                { title: { contains: search, mode: "insensitive" as const } },
+                { marketGap: { contains: search, mode: "insensitive" as const } },
+                { potentialService: { contains: search, mode: "insensitive" as const } },
               ],
             }
           : {}),

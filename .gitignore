@@ -1,0 +1,9 @@
+node_modules
+dist
+.venv
+.vercel
+server/prisma/dev.db
+server/prisma/dev.db-journal
+.env
+.env.*
+*.log

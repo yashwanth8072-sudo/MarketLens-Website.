@@ -17,9 +17,14 @@ dotenv.config();
 const app = express();
 const port = Number(process.env.PORT || 4000);
 
+const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN || "http://localhost:5173",
+    origin: allowedOrigins,
   })
 );
 app.use(express.json({ limit: "1mb" }));
@@ -36,9 +41,9 @@ app.use("/api/opportunities", opportunitiesRouter);
 app.use("/api/categories", categoriesRouter);
 app.use("/api/reports", reportsRouter);
 
-// Serve built frontend if present (useful for single-service Render deployment)
+// Serve built frontend if present (useful for single-service Render/local deployment)
 const clientDist = path.resolve(process.cwd(), "../client/dist");
-if (fs.existsSync(clientDist)) {
+if (!process.env.VERCEL && fs.existsSync(clientDist)) {
   app.use(express.static(clientDist));
   app.get("*", (req, res, next) => {
     if (req.path.startsWith("/api")) {
@@ -62,6 +67,10 @@ app.use(
   }
 );
 
-app.listen(port, () => {
-  console.log(`MarketLens API listening on http://localhost:${port}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(port, () => {
+    console.log(`MarketLens API listening on http://localhost:${port}`);
+  });
+}
+
+export default app;

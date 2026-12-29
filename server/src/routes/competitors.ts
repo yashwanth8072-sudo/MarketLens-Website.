@@ -30,14 +30,14 @@ router.get("/", async (req, res, next) => {
         ...(industryId ? { industryId } : {}),
         ...(serviceId ? { services: { some: { id: serviceId } } } : {}),
         ...(technologyId ? { technologies: { some: { id: technologyId } } } : {}),
-        ...(location ? { location: { contains: location } } : {}),
+        ...(location ? { location: { contains: location, mode: "insensitive" as const } } : {}),
         ...(search
           ? {
               OR: [
-                { name: { contains: search } },
-                { description: { contains: search } },
-                { website: { contains: search } },
-                { location: { contains: search } },
+                { name: { contains: search, mode: "insensitive" as const } },
+                { description: { contains: search, mode: "insensitive" as const } },
+                { website: { contains: search, mode: "insensitive" as const } },
+                { location: { contains: search, mode: "insensitive" as const } },
               ],
             }
           : {}),

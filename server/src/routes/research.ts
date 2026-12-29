@@ -52,10 +52,10 @@ router.get("/", async (req, res, next) => {
         ...(search
           ? {
               OR: [
-                { title: { contains: search } },
-                { observations: { contains: search } },
-                { sourceUrl: { contains: search } },
-                { competitor: { name: { contains: search } } },
+                { title: { contains: search, mode: "insensitive" as const } },
+                { observations: { contains: search, mode: "insensitive" as const } },
+                { sourceUrl: { contains: search, mode: "insensitive" as const } },
+                { competitor: { name: { contains: search, mode: "insensitive" as const } } },
               ],
             }
           : {}),
